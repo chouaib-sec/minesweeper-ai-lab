@@ -1,0 +1,71 @@
+algorithm,category,difficulty,seed,won,moves_made,execution_time_s,states_explored,safe_deductions,guesses_made
+Random,Baseline,Easy,42,False,5,0.0003060999733861536,5,0,5
+Random,Baseline,Easy,43,False,2,0.00010390000534243882,2,0,2
+Random,Baseline,Easy,44,False,6,0.00030419998802244663,6,0,6
+Random,Baseline,Easy,45,False,5,0.00024160000612027943,5,0,5
+Random,Baseline,Easy,46,False,3,0.0001238000113517046,3,0,3
+Random,Baseline,Easy,47,False,8,0.000427800026955083,8,0,8
+Random,Baseline,Easy,48,False,5,0.0002700999903026968,5,0,5
+Random,Baseline,Easy,49,False,2,6.749999010935426e-05,2,0,2
+Random,Baseline,Easy,50,False,3,0.00012050001532770693,3,0,3
+Random,Baseline,Easy,51,False,3,0.00013390000094659626,3,0,3
+DFS,Course Algorithm,Easy,42,True,31,0.12935430003562942,3653,31,0
+DFS,Course Algorithm,Easy,43,True,26,0.014889900077832863,347,26,0
+DFS,Course Algorithm,Easy,44,True,35,0.0641289000341203,1584,35,0
+DFS,Course Algorithm,Easy,45,True,22,0.010637800063705072,238,22,0
+DFS,Course Algorithm,Easy,46,True,19,0.013758399989455938,224,19,0
+DFS,Course Algorithm,Easy,47,True,28,0.021939199970802292,541,25,3
+DFS,Course Algorithm,Easy,48,True,31,0.017259699932765216,403,30,1
+DFS,Course Algorithm,Easy,49,True,17,0.00530409999191761,117,17,0
+DFS,Course Algorithm,Easy,50,True,30,0.011687800026265904,268,30,0
+DFS,Course Algorithm,Easy,51,True,22,0.009254000033251941,107,22,0
+BFS,Course Algorithm,Easy,42,True,31,0.07730160013306886,3653,31,0
+BFS,Course Algorithm,Easy,43,True,26,0.011957499955315143,347,26,0
+BFS,Course Algorithm,Easy,44,True,35,0.0356079000630416,1584,35,0
+BFS,Course Algorithm,Easy,45,True,22,0.006141200021374971,238,22,0
+BFS,Course Algorithm,Easy,46,True,19,0.00628319988027215,224,19,0
+BFS,Course Algorithm,Easy,47,True,28,0.012217200011946261,541,25,3
+BFS,Course Algorithm,Easy,48,True,31,0.012739600060740486,403,30,1
+BFS,Course Algorithm,Easy,49,True,17,0.005350599967641756,117,17,0
+BFS,Course Algorithm,Easy,50,True,30,0.008598500106018037,268,30,0
+BFS,Course Algorithm,Easy,51,True,22,0.007352300017373636,107,22,0
+Resolution (Refutation),Course Algorithm,Easy,42,True,21,0.8335412999731489,141763,21,0
+Resolution (Refutation),Course Algorithm,Easy,43,True,22,0.24578229995677248,36320,22,0
+Resolution (Refutation),Course Algorithm,Easy,44,True,29,0.5131223998905625,76727,29,0
+Resolution (Refutation),Course Algorithm,Easy,45,True,16,0.12894669992965646,34753,16,0
+Resolution (Refutation),Course Algorithm,Easy,46,True,14,0.23680250000325032,42146,14,0
+Resolution (Refutation),Course Algorithm,Easy,47,False,21,1.086148799979128,220815,19,2
+Resolution (Refutation),Course Algorithm,Easy,48,True,30,0.1850831999327056,48191,29,1
+Resolution (Refutation),Course Algorithm,Easy,49,True,15,0.04228250001324341,9121,15,0
+Resolution (Refutation),Course Algorithm,Easy,50,True,25,0.20696029998362064,51214,25,0
+Resolution (Refutation),Course Algorithm,Easy,51,True,16,0.3543531000323128,79899,16,0
+Greedy Best-First,Course Algorithm,Easy,42,False,3,0.0014421999803744256,70,0,3
+Greedy Best-First,Course Algorithm,Easy,43,False,5,0.0022609000152442604,104,0,5
+Greedy Best-First,Course Algorithm,Easy,44,False,12,0.009070900094229728,366,0,12
+Greedy Best-First,Course Algorithm,Easy,45,False,2,0.0009209999698214233,22,0,2
+Greedy Best-First,Course Algorithm,Easy,46,False,4,0.0015210999990813434,55,0,4
+Greedy Best-First,Course Algorithm,Easy,47,False,7,0.0027907000039704144,128,0,7
+Greedy Best-First,Course Algorithm,Easy,48,False,23,0.019689900043886155,635,0,23
+Greedy Best-First,Course Algorithm,Easy,49,False,7,0.006691900052828714,93,0,7
+Greedy Best-First,Course Algorithm,Easy,50,True,21,0.012104499968700111,419,0,21
+Greedy Best-First,Course Algorithm,Easy,51,False,5,0.005207999987760559,83,0,5
+Simulated Annealing,Course Algorithm,Easy,42,True,21,1.0976960999832954,32854,0,21
+Simulated Annealing,Course Algorithm,Easy,43,True,16,0.24983129996689968,11447,0,16
+Simulated Annealing,Course Algorithm,Easy,44,False,7,0.4785173999844119,18082,0,7
+Simulated Annealing,Course Algorithm,Easy,45,True,12,0.07396630002767779,4912,0,12
+Simulated Annealing,Course Algorithm,Easy,46,True,10,0.08034720006980933,4659,0,10
+Simulated Annealing,Course Algorithm,Easy,47,True,18,0.2827476999955252,13336,0,18
+Simulated Annealing,Course Algorithm,Easy,48,False,5,0.15302630004589446,6928,0,5
+Simulated Annealing,Course Algorithm,Easy,49,True,8,0.05142020003404468,3962,0,8
+Simulated Annealing,Course Algorithm,Easy,50,True,21,0.15126819998840801,10202,0,21
+Simulated Annealing,Course Algorithm,Easy,51,True,13,0.062056199938524514,4562,0,13
+CSP (Backtracking),External Comparison,Easy,42,True,21,0.005141299974638969,728,21,0
+CSP (Backtracking),External Comparison,Easy,43,True,16,0.00409680005395785,620,16,0
+CSP (Backtracking),External Comparison,Easy,44,True,25,0.009022100013680756,1125,25,0
+CSP (Backtracking),External Comparison,Easy,45,True,12,0.003466199937975034,426,12,0
+CSP (Backtracking),External Comparison,Easy,46,True,10,0.0029018000059295446,407,10,0
+CSP (Backtracking),External Comparison,Easy,47,True,25,0.006975899945246056,571,22,3
+CSP (Backtracking),External Comparison,Easy,48,True,30,0.013347300060559064,1059,29,1
+CSP (Backtracking),External Comparison,Easy,49,True,8,0.002144900005077943,251,8,0
+CSP (Backtracking),External Comparison,Easy,50,True,21,0.005821499973535538,672,21,0
+CSP (Backtracking),External Comparison,Easy,51,True,13,0.0036065999884158373,385,13,0
