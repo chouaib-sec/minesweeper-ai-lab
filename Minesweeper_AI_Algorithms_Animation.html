@@ -1,0 +1,563 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Minesweeper AI Lab — Classroom Algorithm Animator</title>
+<style>
+  :root {
+    --bg: #0b1120;
+    --panel: #111827;
+    --card: #1e293b;
+    --border: #334155;
+    --text: #f1f5f9;
+    --muted: #94a3b8;
+    --blue: #38bdf8;
+    --indigo: #818cf8;
+    --green: #34d399;
+    --amber: #fbbf24;
+    --red: #f87171;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+  }
+  header {
+    background: var(--panel);
+    border-bottom: 1px solid var(--border);
+    padding: 14px 24px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 12px;
+  }
+  header h1 { font-size: 20px; letter-spacing: 0.4px; }
+  header p { font-size: 13px; color: var(--muted); }
+  .tabs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    padding: 12px 24px;
+    background: #0f172a;
+    border-bottom: 1px solid var(--border);
+  }
+  .tab {
+    background: var(--card);
+    color: var(--muted);
+    border: 1px solid var(--border);
+    padding: 8px 14px;
+    border-radius: 8px;
+    cursor: pointer;
+    font-size: 13px;
+    font-weight: 600;
+    transition: all 0.2s;
+  }
+  .tab:hover { color: var(--text); border-color: var(--blue); }
+  .tab.active {
+    background: #172554;
+    color: var(--blue);
+    border-color: var(--blue);
+  }
+  main {
+    flex: 1;
+    display: grid;
+    grid-template-columns: 340px 1fr;
+    gap: 18px;
+    padding: 18px 24px;
+    max-width: 1400px;
+    width: 100%;
+    margin: 0 auto;
+  }
+  .panel {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 18px;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+  .badge {
+    display: inline-block;
+    font-size: 11px;
+    font-weight: 700;
+    padding: 3px 9px;
+    border-radius: 999px;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+  }
+  .badge.exact { background: rgba(52,211,153,0.15); color: var(--green); border: 1px solid var(--green); }
+  .badge.guess { background: rgba(251,191,36,0.15); color: var(--amber); border: 1px solid var(--amber); }
+
+  /* 3x3 Classroom Grid */
+  .grid {
+    display: grid;
+    grid-template-columns: repeat(3, 68px);
+    gap: 6px;
+    margin: 6px auto;
+  }
+  .cell {
+    width: 68px;
+    height: 68px;
+    border-radius: 8px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    font-size: 22px;
+    font-weight: 700;
+    border: 2px solid var(--border);
+    transition: all 0.3s ease;
+    position: relative;
+  }
+  .cell.revealed { background: #131c2e; color: var(--blue); border-color: #24324a; }
+  .cell.hidden { background: #26334d; color: var(--text); border-color: #475569; }
+  .cell.focus { border-color: var(--blue); box-shadow: 0 0 14px rgba(56,189,248,0.55); transform: scale(1.05); }
+  .cell.safe { background: rgba(52,211,153,0.22); border-color: var(--green); color: var(--green); }
+  .cell.mine { background: rgba(248,113,113,0.22); border-color: var(--red); color: var(--red); }
+  .cell small { font-size: 10px; font-weight: 600; color: var(--muted); }
+
+  .controls {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+  button.ctrl {
+    flex: 1;
+    min-width: 72px;
+    padding: 9px 12px;
+    border-radius: 8px;
+    border: 1px solid var(--border);
+    background: var(--card);
+    color: var(--text);
+    font-weight: 600;
+    cursor: pointer;
+    font-size: 13px;
+  }
+  button.ctrl.primary { background: var(--blue); color: #082f49; border-color: var(--blue); }
+  button.ctrl:hover { filter: brightness(1.12); }
+
+  .step-box {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 14px;
+    min-height: 112px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+  .step-title { font-size: 14px; font-weight: 700; color: var(--blue); }
+  .step-desc { font-size: 14px; line-height: 1.45; color: var(--text); }
+
+  /* Right Stage Canvas */
+  .stage {
+    position: relative;
+    min-height: 480px;
+    background: #0d1424;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 18px;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    overflow: hidden;
+  }
+  svg { width: 100%; height: 100%; max-height: 440px; }
+  .node-rect { transition: all 0.35s ease; }
+  .clause-list { width: 100%; max-width: 680px; display: flex; flex-direction: column; gap: 10px; }
+  .clause {
+    padding: 10px 14px;
+    border-radius: 8px;
+    background: var(--card);
+    border: 1px solid var(--border);
+    font-family: Consolas, monospace;
+    font-size: 15px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    transition: all 0.35s ease;
+  }
+  .clause.highlight { border-color: var(--blue); background: #172554; }
+  .clause.contradiction { border-color: var(--red); background: rgba(248,113,113,0.2); color: var(--red); font-weight: 700; }
+  .meter-wrap { width: 100%; max-width: 640px; display: flex; flex-direction: column; gap: 14px; }
+  .bar-bg { width: 100%; height: 24px; background: var(--card); border-radius: 999px; overflow: hidden; border: 1px solid var(--border); }
+  .bar-fill { height: 100%; transition: width 0.4s ease, background 0.4s ease; }
+  .legend { display: flex; gap: 16px; font-size: 12px; color: var(--muted); justify-content: center; flex-wrap: wrap; }
+  .dot { width: 10px; height: 10px; border-radius: 50%; display: inline-block; margin-right: 5px; }
+  @media (max-width: 920px) { main { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+
+<header>
+  <div>
+    <h1>MINESWEEPER AI LAB — CLASSROOM ANIMATOR</h1>
+    <p>Visual step-by-step explanation of all 7 AI algorithms on a shared frontier example</p>
+  </div>
+  <div class="legend">
+    <span><span class="dot" style="background:var(--blue)"></span>Active / Exploring</span>
+    <span><span class="dot" style="background:var(--green)"></span>Proven Safe</span>
+    <span><span class="dot" style="background:var(--red)"></span>Mine / Pruned / Contradiction</span>
+    <span><span class="dot" style="background:var(--amber)"></span>Heuristic / Stochastic Guess</span>
+  </div>
+</header>
+
+<div class="tabs" id="tabs"></div>
+
+<main>
+  <!-- Left Column: Mini-Board + Controls + Explanation -->
+  <div class="panel">
+    <div style="display:flex; justify-content:space-between; align-items:center;">
+      <strong id="algoTitle" style="font-size:17px;">Algorithm</strong>
+      <span id="certBadge" class="badge exact">Exact</span>
+    </div>
+    <p id="algoSummary" style="font-size:13px; color:var(--muted); line-height:1.4;"></p>
+
+    <div class="grid" id="boardGrid"></div>
+    <p style="text-align:center; font-size:12px; color:var(--muted);">
+      Clues: (1,0)=1 [A,B] &nbsp;|&nbsp; (1,1)=2 [A,B,C] &nbsp;|&nbsp; (1,2)=1 [B,C]
+    </p>
+
+    <div class="controls">
+      <button class="ctrl primary" id="btnPlay">Play</button>
+      <button class="ctrl" id="btnPrev">Prev</button>
+      <button class="ctrl" id="btnNext">Next</button>
+      <button class="ctrl" id="btnReset">Reset</button>
+    </div>
+
+    <div class="step-box">
+      <div class="step-title" id="stepCounter">Step 1 / 1</div>
+      <div class="step-desc" id="stepText"></div>
+    </div>
+  </div>
+
+  <!-- Right Column: Algorithm-Specific Visual Stage -->
+  <div class="panel">
+    <div style="display:flex; justify-content:space-between; align-items:center;">
+      <strong id="stageTitle" style="font-size:16px;">Internal Mechanism Visualization</strong>
+      <span id="stageSub" style="font-size:12px; color:var(--muted);"></span>
+    </div>
+    <div class="stage" id="stage"></div>
+  </div>
+</main>
+
+<script>
+const ALGORITHMS = [
+  {
+    id: "random",
+    name: "1. Random",
+    badge: "guess",
+    badgeText: "Baseline (Guess)",
+    summary: "Picks any unrevealed, unflagged cell uniformly at random without reading the numbers.",
+    stageTitle: "Uniform Random Selection",
+    stageSub: "No search tree, no logic, no heuristic",
+    steps: [
+      { text: "Random ignores the revealed clues (1, 2, 1) and lists all hidden cells: {A, B, C}.", focus: ["A","B","C"], visual: { type: "random", picked: null } },
+      { text: "Each hidden cell has an equal 33.3% probability of being chosen.", focus: ["A","B","C"], visual: { type: "random", picked: "spin" } },
+      { text: "Suppose Random picks cell A. Because it didn't check the clues, it hits a mine (67% failure risk here)!", focus: ["A"], mines: ["A"], visual: { type: "random", picked: "A" } }
+    ]
+  },
+  {
+    id: "dfs",
+    name: "2. DFS",
+    badge: "exact",
+    badgeText: "Course — Exact",
+    summary: "Depth-First Search explores one branch deep using a LIFO stack, pruning invalid assignments immediately.",
+    stageTitle: "DFS Search Tree (LIFO Stack)",
+    stageSub: "Dives deep down one branch before backtracking",
+    steps: [
+      { text: "Start at root {} with frontier variables [A, B, C]. Stack = [{}].", focus: [], visual: { type: "tree", active: ["root"], pruned: [], valid: [], mode: "DFS" } },
+      { text: "Dive deep on A=0 (Safe): Clue A+B=1 forces B=1. Now test C=0 -> breaks B+C=1? No, 1+0=1, wait A+B+C = 0+1+0 = 1 != 2! PRUNE!", focus: ["A","B","C"], visual: { type: "tree", active: ["root","A0","A0B1"], pruned: ["A0B1C0"], valid: [], mode: "DFS" } },
+      { text: "Backtrack to (A=0, B=1) and test C=1: Clue B+C = 1+1 = 2 != 1! PRUNE! Entire A=0 subtree is invalid.", focus: ["A","B","C"], visual: { type: "tree", active: ["root","A0","A0B1"], pruned: ["A0B1C0","A0B1C1"], valid: [], mode: "DFS" } },
+      { text: "Backtrack to root and dive into A=1 (Mine) -> B=0 (Safe) -> C=1 (Mine). Checks all clues: 1+0=1, 1+0+1=2, 0+1=1. VALID!", focus: ["B"], safe: ["B"], mines: ["A","C"], visual: { type: "tree", active: ["root","A1","A1B0","A1B0C1"], pruned: ["A0B1C0","A0B1C1"], valid: ["A1B0C1"], mode: "DFS" } },
+      { text: "Only 1 valid assignment exists: (A=1, B=0, C=1). Therefore B is 100% PROVEN SAFE!", focus: ["B"], safe: ["B"], mines: ["A","C"], visual: { type: "tree", active: [], pruned: ["A0B1C0","A0B1C1"], valid: ["A1B0C1"], mode: "DFS" } }
+    ]
+  },
+  {
+    id: "bfs",
+    name: "3. BFS",
+    badge: "exact",
+    badgeText: "Course — Exact",
+    summary: "Breadth-First Search explores the exact same state tree level by level using a FIFO queue.",
+    stageTitle: "BFS Search Tree (FIFO Queue)",
+    stageSub: "Expands all nodes at depth d before depth d+1",
+    steps: [
+      { text: "Depth 0: Queue = [{}].", focus: [], visual: { type: "tree", active: ["root"], pruned: [], valid: [], mode: "BFS", queue: ["{}"] } },
+      { text: "Depth 1: Expand A=0 and A=1. Queue = [A=0, A=1].", focus: ["A"], visual: { type: "tree", active: ["root","A0","A1"], pruned: [], valid: [], mode: "BFS", queue: ["A=0", "A=1"] } },
+      { text: "Depth 2: Expand B for both! (A=0,B=0) and (A=1,B=1) violate A+B=1 -> PRUNED. Queue = [(0,1), (1,0)].", focus: ["A","B"], visual: { type: "tree", active: ["A0B1","A1B0"], pruned: ["A0B0","A1B1"], valid: [], mode: "BFS", queue: ["(0,1)", "(1,0)"] } },
+      { text: "Depth 3: Expand C. Only (A=1, B=0, C=1) satisfies all 3 clues! B=0 in 100% of solutions -> PROVEN SAFE!", focus: ["B"], safe: ["B"], mines: ["A","C"], visual: { type: "tree", active: [], pruned: ["A0B0","A1B1","A0B1C0","A0B1C1"], valid: ["A1B0C1"], mode: "BFS", queue: ["(1,0,1) VALID"] } }
+    ]
+  },
+  {
+    id: "resolution",
+    name: "4. Résolution par réfutation",
+    badge: "exact",
+    badgeText: "Course — Logic Proof",
+    summary: "Translates clues into CNF logical clauses and proves safety by deriving a contradiction (□).",
+    stageTitle: "Propositional Logic & Refutation (□)",
+    stageSub: "Proof by contradiction on Knowledge Base (KB)",
+    steps: [
+      { text: "Translate clues into CNF clauses (+X = Mine, -X = Safe).", focus: ["A","B","C"], visual: { type: "clauses", highlight: [], contra: false, items: ["C1: (A v B)  and  (-A v -B)   [from A+B=1]", "C2: (B v C)  and  (-B v -C)   [from B+C=1]", "C3: (A v C)                   [from A+B+C=2]"] } },
+      { text: "Goal: Prove B is SAFE (-B). Negate the goal and add (+B) 'Suppose B is a Mine' to KB.", focus: ["B"], visual: { type: "clauses", highlight: [3], contra: false, items: ["C1: (A v B)  and  (-A v -B)", "C2: (B v C)  and  (-B v -C)", "C3: (A v C)", "Negated Goal: (+B)  [Assume B is a mine]"] } },
+      { text: "Resolve (+B) with (-A v -B) => derives (-A). Resolve (+B) with (-B v -C) => derives (-C).", focus: ["A","C"], visual: { type: "clauses", highlight: [0,1,4], contra: false, items: ["C1: (-A v -B) + (+B)  =>  (-A)", "C2: (-B v -C) + (+B)  =>  (-C)", "C3: (A v C)", "Derived: (-A) and (-C)"] } },
+      { text: "Resolve (-A) and (-C) with C3 (A v C) => derives EMPTY CLAUSE □ (Contradiction!). Therefore B MUST be Safe!", focus: ["B"], safe: ["B"], visual: { type: "clauses", highlight: [2,3], contra: true, items: ["C3: (A v C)", "Derived: (-A) and (-C)", "Resolution: (A v C) + (-A) + (-C)  =>  □ CONTRADICTION!", "Conclusion: KB |= -B  (Cell B is 100% SAFE)"] } }
+    ]
+  },
+  {
+    id: "greedy",
+    name: "5. Greedy Best-First",
+    badge: "guess",
+    badgeText: "Course — Heuristic",
+    summary: "Ranks cells in a priority queue using h(c) = est_risk - 0.015 * info_gain and picks the lowest score.",
+    stageTitle: "Heuristic Priority Queue (Min-Heap)",
+    stageSub: "Fast local estimation — never guarantees certainty",
+    steps: [
+      { text: "Compute local mine risk for each frontier cell from its adjacent clues.", focus: ["A","B","C"], visual: { type: "greedy", stage: 1 } },
+      { text: "A touches '1' (1/2=50%) & '2' (2/3=67%) -> est. risk ~62%. C is symmetric (~62%). B touches all 3 clues (avg ~56%, max 67%).", focus: ["A","B","C"], visual: { type: "greedy", stage: 2 } },
+      { text: "Priority Queue picks lowest h-score cell (B). Note: it is marked GUESS (heuristic), not a logical proof!", focus: ["B"], safe: ["B"], visual: { type: "greedy", stage: 3 } }
+    ]
+  },
+  {
+    id: "sa",
+    name: "6. Simulated Annealing",
+    badge: "guess",
+    badgeText: "Course — Stochastic",
+    summary: "Starts with a random assignment, flips cells to minimize clue-error Energy E(s), and cools Temperature T.",
+    stageTitle: "Metropolis Cooling & Energy E(s)",
+    stageSub: "Accepts occasional worse moves at high T to escape traps",
+    steps: [
+      { text: "Start at High Temp T=2.5 with random guess (A=0, B=0, C=0). Clue errors E(s) = |0-1| + |0-2| + |0-1| = 4.", focus: ["A","B","C"], visual: { type: "sa", temp: 2.5, energy: 4, assign: "A=0, B=0, C=0", note: "Initial random state (4 errors)" } },
+      { text: "Flip A -> 1: state (1,0,0) has E(s) = |1-1| + |1-2| + |0-1| = 2. Better! Accept.", focus: ["A"], visual: { type: "sa", temp: 1.6, energy: 2, assign: "A=1, B=0, C=0", note: "Delta E = -2 <= 0 -> Accepted!" } },
+      { text: "At T=0.9, try flipping B -> 1: E(s) = 2 (worse/equal). Metropolis rule might accept briefly, then cools.", focus: ["B"], visual: { type: "sa", temp: 0.9, energy: 2, assign: "A=1, B=1, C=0", note: "Exploring neighbor at medium T" } },
+      { text: "Flip C -> 1, B -> 0: state (A=1, B=0, C=1) has E(s) = 0! Temperature cools to 0.05. Picks B as safest estimate.", focus: ["B"], safe: ["B"], visual: { type: "sa", temp: 0.05, energy: 0, assign: "A=1, B=0, C=1", note: "Converged to E(s) = 0 (Estimated safest: B)" } }
+    ]
+  },
+  {
+    id: "csp",
+    name: "7. CSP (Backtracking)",
+    badge: "exact",
+    badgeText: "External — Exact + Prob",
+    summary: "Applies Constraint Propagation (unit + subset rules) BEFORE backtracking, shrinking the search space.",
+    stageTitle: "Phase 1: Constraint Propagation -> Phase 2: Backtracking",
+    stageSub: "Subset subtraction solves clues without branching",
+    steps: [
+      { text: "Model variables A, B, C in {0,1} with constraints S1: {A,B}=1, S2: {A,B,C}=2, S3: {B,C}=1.", focus: ["A","B","C"], visual: { type: "csp", phase: 1 } },
+      { text: "Subset Propagation! Since S1={A,B} is a subset of S2={A,B,C}, subtract them: {C} = 2 - 1 = 1! C is immediately proven MINE!", focus: ["C"], mines: ["C"], visual: { type: "csp", phase: 2 } },
+      { text: "Unit Propagation! Substitute C=1 into S3: {B} + 1 = 1 => B = 0! Cell B is proven SAFE with ZERO backtracking!", focus: ["B"], safe: ["B"], mines: ["A","C"], visual: { type: "csp", phase: 3 } }
+    ]
+  }
+];
+
+let currentAlgo = 1; // Start on DFS or let user click
+let currentStep = 0;
+let timer = null;
+
+function renderTabs() {
+  const tabs = document.getElementById("tabs");
+  tabs.innerHTML = "";
+  ALGORITHMS.forEach((a, idx) => {
+    const btn = document.createElement("button");
+    btn.className = "tab" + (idx === currentAlgo ? " active" : "");
+    btn.textContent = a.name;
+    btn.onclick = () => { stopPlay(); currentAlgo = idx; currentStep = 0; render(); };
+    tabs.appendChild(btn);
+  });
+}
+
+function renderGrid(step) {
+  const grid = document.getElementById("boardGrid");
+  const layout = [
+    { label: "0", type: "revealed" }, { label: "0", type: "revealed" }, { label: "0", type: "revealed" },
+    { label: "1", type: "revealed" }, { label: "2", type: "revealed" }, { label: "1", type: "revealed" },
+    { label: "A", type: "hidden" },   { label: "B", type: "hidden" },   { label: "C", type: "hidden" }
+  ];
+  grid.innerHTML = "";
+  layout.forEach(cell => {
+    const div = document.createElement("div");
+    let cls = "cell " + cell.type;
+    if (step.focus && step.focus.includes(cell.label)) cls += " focus";
+    if (step.safe && step.safe.includes(cell.label)) cls += " safe";
+    if (step.mines && step.mines.includes(cell.label)) cls += " mine";
+    div.className = cls;
+    div.innerHTML = `<span>${cell.label}</span>` + (cell.type === "hidden" ? `<small>${step.safe?.includes(cell.label) ? "SAFE" : step.mines?.includes(cell.label) ? "MINE" : "?"}</small>` : "");
+    grid.appendChild(div);
+  });
+}
+
+function renderVisual(v) {
+  const stage = document.getElementById("stage");
+  if (v.type === "random") {
+    stage.innerHTML = `
+      <div style="display:flex; gap:28px; align-items:center;">
+        ${["A","B","C"].map(id => {
+          const isPicked = v.picked === id;
+          const bg = isPicked ? "rgba(248,113,113,0.25)" : v.picked === "spin" ? "rgba(56,189,248,0.2)" : "#1e293b";
+          const bd = isPicked ? "#f87171" : v.picked === "spin" ? "#38bdf8" : "#475569";
+          return `<div style="width:110px;height:110px;border-radius:14px;border:2px solid ${bd};background:${bg};display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:28px;font-weight:700;">
+            ${id}<span style="font-size:12px;color:#94a3b8;margin-top:6px;">${isPicked ? "PICKED (MINE!)" : "33.3%"}</span>
+          </div>`;
+        }).join("")}
+      </div>
+      <p style="margin-top:26px;color:#94a3b8;font-size:14px;">Random ignores constraints and picks blindly from {A, B, C}.</p>
+    `;
+    return;
+  }
+
+  if (v.type === "tree") {
+    const nodes = [
+      { id: "root", x: 320, y: 35, label: "{}" },
+      { id: "A0", x: 170, y: 120, label: "A=0" },
+      { id: "A1", x: 470, y: 120, label: "A=1" },
+      { id: "A0B0", x: 90, y: 210, label: "B=0" },
+      { id: "A0B1", x: 230, y: 210, label: "B=1" },
+      { id: "A1B0", x: 410, y: 210, label: "B=0" },
+      { id: "A1B1", x: 550, y: 210, label: "B=1" },
+      { id: "A0B1C0", x: 180, y: 300, label: "C=0" },
+      { id: "A0B1C1", x: 280, y: 300, label: "C=1" },
+      { id: "A1B0C1", x: 410, y: 300, label: "C=1" }
+    ];
+    const edges = [
+      ["root","A0"],["root","A1"],
+      ["A0","A0B0"],["A0","A0B1"],
+      ["A1","A1B0"],["A1","A1B1"],
+      ["A0B1","A0B1C0"],["A0B1","A0B1C1"],
+      ["A1B0","A1B0C1"]
+    ];
+    const map = Object.fromEntries(nodes.map(n => [n.id, n]));
+    let svg = `<svg viewBox="0 0 640 360">`;
+    edges.forEach(([u, w]) => {
+      svg += `<line x1="${map[u].x}" y1="${map[u].y}" x2="${map[w].x}" y2="${map[w].y}" stroke="#334155" stroke-width="2.5"/>`;
+    });
+    nodes.forEach(n => {
+      let fill = "#1e293b", stroke = "#475569", txt = "#cbd5e1";
+      if (v.active.includes(n.id)) { fill = "#172554"; stroke = "#38bdf8"; txt = "#38bdf8"; }
+      if (v.pruned.includes(n.id)) { fill = "rgba(248,113,113,0.18)"; stroke = "#f87171"; txt = "#f87171"; }
+      if (v.valid.includes(n.id)) { fill = "rgba(52,211,153,0.22)"; stroke = "#34d399"; txt = "#34d399"; }
+      svg += `<rect x="${n.x-36}" y="${n.y-18}" width="72" height="36" rx="8" fill="${fill}" stroke="${stroke}" stroke-width="2"/>`;
+      svg += `<text x="${n.x}" y="${n.y+5}" text-anchor="middle" fill="${txt}" font-size="13" font-weight="700">${n.label}</text>`;
+    });
+    svg += `</svg>`;
+    const extra = v.queue ? `<div style="margin-top:8px;font-size:13px;color:#38bdf8;">FIFO Queue: [ ${v.queue.join(" , ")} ]</div>` : "";
+    stage.innerHTML = svg + extra;
+    return;
+  }
+
+  if (v.type === "clauses") {
+    stage.innerHTML = `<div class="clause-list">` +
+      v.items.map((c, idx) => {
+        let cls = "clause";
+        if (v.contra && idx >= 2) cls += " contradiction";
+        else if (v.highlight.includes(idx)) cls += " highlight";
+        return `<div class="${cls}"><span>${c}</span></div>`;
+      }).join("") + `</div>`;
+    return;
+  }
+
+  if (v.type === "greedy") {
+    const rows = [
+      { cell: "Cell B", risk: "56%", gain: "0 hidden nbrs", h: "0.560", best: v.stage >= 2 },
+      { cell: "Cell A", risk: "62%", gain: "0 hidden nbrs", h: "0.620", best: false },
+      { cell: "Cell C", risk: "62%", gain: "0 hidden nbrs", h: "0.620", best: false }
+    ];
+    stage.innerHTML = `<div class="clause-list">` +
+      rows.map(r => `<div class="clause ${r.best ? "highlight" : ""}">
+        <span><strong>${r.cell}</strong> &nbsp;|&nbsp; Est. Risk: ${r.risk}</span>
+        <span style="color:${r.best ? "#34d399" : "#94a3b8"}">h = ${r.h} ${r.best && v.stage===3 ? "=> PICKED (GUESS)" : ""}</span>
+      </div>`).join("") + `</div>`;
+    return;
+  }
+
+  if (v.type === "sa") {
+    const tPct = Math.round((v.temp / 2.5) * 100);
+    const ePct = Math.round((v.energy / 4) * 100);
+    stage.innerHTML = `<div class="meter-wrap">
+      <div>
+        <div style="display:flex;justify-content:space-between;margin-bottom:6px;">
+          <span>Temperature (T)</span><strong>${v.temp.toFixed(2)}</strong>
+        </div>
+        <div class="bar-bg"><div class="bar-fill" style="width:${tPct}%;background:#fbbf24;"></div></div>
+      </div>
+      <div>
+        <div style="display:flex;justify-content:space-between;margin-bottom:6px;">
+          <span>Clue Violation Energy E(s)</span><strong>${v.energy} errors</strong>
+        </div>
+        <div class="bar-bg"><div class="bar-fill" style="width:${ePct}%;background:${v.energy===0 ? "#34d399" : "#f87171"};"></div></div>
+      </div>
+      <div class="clause highlight">
+        <span>State: <strong>${v.assign}</strong></span>
+        <span style="color:#38bdf8;">${v.note}</span>
+      </div>
+    </div>`;
+    return;
+  }
+
+  if (v.type === "csp") {
+    const lines = [
+      { t: "Constraints:  S1: {A, B} = 1   |   S2: {A, B, C} = 2   |   S3: {B, C} = 1", on: v.phase === 1 },
+      { t: "Subset Rule:  S2 \\ S1 = {C}  =>  2 - 1 = 1  =>  C = MINE (1)", on: v.phase === 2 },
+      { t: "Unit Rule:    Substitute C=1 into S3 ({B}+1=1)  =>  B = SAFE (0)!", on: v.phase === 3 }
+    ];
+    stage.innerHTML = `<div class="clause-list">` +
+      lines.map((l, i) => `<div class="clause ${l.on ? "highlight" : ""}" style="opacity:${v.phase > i ? 1 : 0.45}">
+        <span>${l.t}</span>
+      </div>`).join("") + `</div>`;
+  }
+}
+
+function render() {
+  renderTabs();
+  const algo = ALGORITHMS[currentAlgo];
+  const step = algo.steps[currentStep];
+  document.getElementById("algoTitle").textContent = algo.name;
+  const badge = document.getElementById("certBadge");
+  badge.className = "badge " + algo.badge;
+  badge.textContent = algo.badgeText;
+  document.getElementById("algoSummary").textContent = algo.summary;
+  document.getElementById("stageTitle").textContent = algo.stageTitle;
+  document.getElementById("stageSub").textContent = algo.stageSub;
+  document.getElementById("stepCounter").textContent = `Step ${currentStep + 1} / ${algo.steps.length}`;
+  document.getElementById("stepText").textContent = step.text;
+  renderGrid(step);
+  renderVisual(step.visual);
+}
+
+function stopPlay() {
+  if (timer) { clearInterval(timer); timer = null; }
+  document.getElementById("btnPlay").textContent = "Play";
+}
+
+document.getElementById("btnPlay").onclick = () => {
+  if (timer) { stopPlay(); return; }
+  document.getElementById("btnPlay").textContent = "Pause";
+  timer = setInterval(() => {
+    const max = ALGORITHMS[currentAlgo].steps.length - 1;
+    if (currentStep < max) { currentStep++; render(); }
+    else { stopPlay(); }
+  }, 1800);
+};
+document.getElementById("btnNext").onclick = () => {
+  stopPlay();
+  if (currentStep < ALGORITHMS[currentAlgo].steps.length - 1) { currentStep++; render(); }
+};
+document.getElementById("btnPrev").onclick = () => {
+  stopPlay();
+  if (currentStep > 0) { currentStep--; render(); }
+};
+document.getElementById("btnReset").onclick = () => {
+  stopPlay();
+  currentStep = 0;
+  render();
+};
+
+render();
+</script>
+</body>
+</html>

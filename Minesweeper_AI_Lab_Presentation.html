@@ -1,0 +1,566 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Minesweeper AI Lab — Présentation du Projet</title>
+<style>
+  :root {
+    --bg: #f8f8f6;
+    --ink: #22252a;
+    --muted: #5b616e;
+    --blue-bg: #eef2ff;   --blue-bd: #a5b4fc;
+    --green-bg: #ecfdf5;  --green-bd: #86efac;
+    --amber-bg: #fffbeb;  --amber-bd: #fcd34d;
+    --pink-bg: #fdf2f8;   --pink-bd: #f9a8d4;
+    --cyan-bg: #ecfeff;   --cyan-bd: #67e8f9;
+    --coral-bg: #fff1f2;  --coral-bd: #fda4af;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: "Trebuchet MS", "Segoe UI", sans-serif;
+    background: var(--bg);
+    color: var(--ink);
+    height: 100vh;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+  }
+  .deck {
+    flex: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 20px 36px 8px 36px;
+  }
+  .slide {
+    display: none;
+    width: 100%;
+    max-width: 1180px;
+    height: 100%;
+    max-height: 670px;
+    flex-direction: column;
+    justify-content: space-between;
+    padding: 22px 28px;
+  }
+  .slide.active { display: flex; }
+
+  .slide-head { text-align: center; margin-bottom: 10px; }
+  .slide-head h2 {
+    font-size: 32px;
+    font-weight: 800;
+    color: var(--ink);
+    letter-spacing: -0.3px;
+    display: inline-block;
+    position: relative;
+  }
+  .underline-pink {
+    height: 5px;
+    width: 140px;
+    margin: 4px auto 0;
+    background: var(--pink-bd);
+    border-radius: 99px;
+  }
+  .slide-sub {
+    font-size: 14px;
+    color: var(--muted);
+    margin-top: 6px;
+    max-width: 780px;
+    margin-left: auto;
+    margin-right: auto;
+    line-height: 1.45;
+  }
+
+  /* Hand-drawn / sketchy card style from template */
+  .sketch-box {
+    border-radius: 14px 10px 16px 12px;
+    padding: 16px 18px;
+    border: 2.5px solid;
+    position: relative;
+    background: #fff;
+  }
+  .sketch-box::after {
+    content: "";
+    position: absolute;
+    inset: 3px -3px -3px 3px;
+    border-radius: 12px 15px 10px 14px;
+    border: 1.5px solid inherit;
+    opacity: 0.45;
+    pointer-events: none;
+  }
+  .c-blue   { background: var(--blue-bg);  border-color: var(--blue-bd); }
+  .c-green  { background: var(--green-bg); border-color: var(--green-bd); }
+  .c-amber  { background: var(--amber-bg); border-color: var(--amber-bd); }
+  .c-pink   { background: var(--pink-bg);  border-color: var(--pink-bd); }
+  .c-cyan   { background: var(--cyan-bg);  border-color: var(--cyan-bd); }
+  .c-coral  { background: var(--coral-bg); border-color: var(--coral-bd); }
+
+  .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; align-items: stretch; }
+  .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; align-items: stretch; }
+  .grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; align-items: stretch; }
+
+  .card-title { font-size: 16px; font-weight: 800; margin-bottom: 6px; color: var(--ink); }
+  .card-text, li { font-size: 13.5px; line-height: 1.48; color: #374151; }
+  ul { padding-left: 18px; display: flex; flex-direction: column; gap: 5px; }
+
+  .icon-wrap {
+    width: 48px;
+    height: 48px;
+    margin: 0 auto 8px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  /* Cycle layout (page 2 style) */
+  .cycle-grid {
+    display: grid;
+    grid-template-columns: 1fr 160px 1fr;
+    gap: 14px;
+    align-items: center;
+    margin: auto 0;
+  }
+
+  /* Comparison table (page 8 style) */
+  .tbl-grid {
+    display: grid;
+    gap: 8px;
+    width: 100%;
+  }
+  .tbl-row {
+    display: grid;
+    grid-template-columns: 1.5fr 0.8fr 0.9fr 0.9fr 1fr 0.9fr;
+    gap: 8px;
+  }
+  .tbl-cell {
+    background: #fff;
+    border: 2px solid var(--blue-bd);
+    border-radius: 8px;
+    padding: 8px 10px;
+    font-size: 13px;
+    text-align: center;
+    font-weight: 600;
+  }
+  .tbl-head .tbl-cell { background: var(--cyan-bg); border-color: var(--cyan-bd); font-weight: 800; }
+
+  /* Horizontal bar chart (page 10 style) */
+  .hbar-row { display: flex; align-items: center; gap: 12px; margin: 7px 0; }
+  .hbar-lbl { width: 170px; font-size: 13.5px; font-weight: 700; text-align: right; }
+  .hbar-track { flex: 1; height: 22px; background: #eceef2; border-radius: 99px; overflow: hidden; }
+  .hbar-fill { height: 100%; border-radius: 99px; display: flex; align-items: center; justify-content: flex-end; padding-right: 10px; font-size: 12px; font-weight: 800; color: #1f2937; }
+
+  .footer {
+    height: 48px;
+    padding: 0 36px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 13px;
+    color: var(--muted);
+  }
+  .btn {
+    background: #fff;
+    border: 2px solid #cbd5e1;
+    border-radius: 10px;
+    padding: 6px 16px;
+    font-weight: 700;
+    cursor: pointer;
+    color: var(--ink);
+  }
+  .btn:hover { border-color: #64748b; }
+</style>
+</head>
+<body>
+
+<div class="deck">
+
+  <!-- SLIDE 1: TITRE (Style Page 1) -->
+  <section class="slide active">
+    <div class="slide-head" style="margin-top:14px;">
+      <h2>Minesweeper AI Lab</h2>
+      <div class="underline-pink" style="width:200px;"></div>
+      <p class="slide-sub">Application desktop d'Intelligence Artificielle : résolution automatique, simulation et comparaison de 7 algorithmes sur le jeu du Démineur.</p>
+    </div>
+
+    <div class="grid-4" style="margin:auto 0;">
+      <div class="sketch-box c-blue" style="text-align:center;">
+        <div class="icon-wrap">
+          <svg viewBox="0 0 48 48" width="42" height="42" fill="none" stroke="#22252a" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="21" cy="21" r="11"/><path d="M29 29l10 10"/><path d="M17 21h8M21 17v8"/>
+          </svg>
+        </div>
+        <div class="card-title">Recherche</div>
+        <p class="card-text">DFS (profondeur) et BFS (largeur) avec élagage des branches incohérentes.</p>
+      </div>
+      <div class="sketch-box c-green" style="text-align:center;">
+        <div class="icon-wrap">
+          <svg viewBox="0 0 48 48" width="42" height="42" fill="none" stroke="#22252a" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="8" y="8" width="32" height="32" rx="4"/><path d="M16 18h16M16 25h10M16 32h14"/>
+          </svg>
+        </div>
+        <div class="card-title">Logique Formelle</div>
+        <p class="card-text">Résolution par réfutation sur clauses propositionnelles (CNF).</p>
+      </div>
+      <div class="sketch-box c-amber" style="text-align:center;">
+        <div class="icon-wrap">
+          <svg viewBox="0 0 48 48" width="42" height="42" fill="none" stroke="#22252a" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M24 8a10 10 0 0 1 6 18v5H18v-5a10 10 0 0 1 6-18z"/><path d="M19 36h10M21 40h6"/>
+          </svg>
+        </div>
+        <div class="card-title">Heuristiques</div>
+        <p class="card-text">Greedy Best-First Search et Recuit simulé (Simulated Annealing).</p>
+      </div>
+      <div class="sketch-box c-pink" style="text-align:center;">
+        <div class="icon-wrap">
+          <svg viewBox="0 0 48 48" width="42" height="42" fill="none" stroke="#22252a" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="24" cy="24" r="16"/><circle cx="24" cy="24" r="8"/><circle cx="24" cy="24" r="2" fill="#22252a"/>
+          </svg>
+        </div>
+        <div class="card-title">Baseline &amp; CSP</div>
+        <p class="card-text">Random (témoin) et CSP avec propagation de contraintes.</p>
+      </div>
+    </div>
+
+    <p style="text-align:center; font-size:13px; color:var(--muted);">Module Intelligence Artificielle • Python • Pygame-CE • NumPy • Matplotlib</p>
+  </section>
+
+  <!-- SLIDE 2: 1 & 2. FORMULATION & DESCRIPTION (Style Page 3) -->
+  <section class="slide">
+    <div class="slide-head">
+      <h2>1 &amp; 2. Formulation et Description du Problème</h2>
+      <div class="underline-pink"></div>
+    </div>
+
+    <div class="grid-2" style="margin:auto 0; align-items:center;">
+      <div style="display:flex; flex-direction:column; gap:14px;">
+        <div class="sketch-box c-cyan" style="width:fit-content; padding:8px 14px;">
+          <strong>Problème NP-complet • Incertitude partielle</strong>
+        </div>
+        <p style="font-size:15px; line-height:1.55;">
+          Dans le Démineur, l'agent doit révéler toutes les cases sans mine en se basant uniquement sur les indices numériques visibles. L'environnement est <strong>partiellement observable</strong> : les mines cachées restent strictement inaccessibles aux solveurs.
+        </p>
+        <div class="sketch-box c-blue">
+          <div class="card-title">Règle d'équité expérimentale</div>
+          <p class="card-text">Le moteur connaît la grille complète, mais n'envoie à l'IA qu'une matrice visible (<code>-1</code> cachée, <code>-2</code> drapeau, <code>0..8</code> indice). Le premier coup est toujours garanti sûr.</p>
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <div class="sketch-box c-blue" style="text-align:center;">
+          <div class="card-title" style="font-size:24px;">9 × 9</div>
+          <p class="card-text"><strong>Easy</strong> — 10 mines (12.3 %)</p>
+        </div>
+        <div class="sketch-box c-green" style="text-align:center;">
+          <div class="card-title" style="font-size:24px;">16 × 16</div>
+          <p class="card-text"><strong>Medium</strong> — 40 mines (15.6 %)</p>
+        </div>
+        <div class="sketch-box c-amber" style="text-align:center;">
+          <div class="card-title" style="font-size:24px;">16 × 30</div>
+          <p class="card-text"><strong>Hard</strong> — 99 mines (20.6 %)</p>
+        </div>
+        <div class="sketch-box c-coral" style="text-align:center;">
+          <div class="card-title" style="font-size:24px;">2 Actions</div>
+          <p class="card-text">Révéler (<code>REVEAL</code>) ou Marquer (<code>FLAG</code>)</p>
+        </div>
+      </div>
+    </div>
+    <div></div>
+  </section>
+
+  <!-- SLIDE 3: 3. MODÉLISATION ET REPRÉSENTATION (Style Page 4) -->
+  <section class="slide">
+    <div class="slide-head">
+      <h2>3. Modélisation et Représentation</h2>
+      <div class="underline-pink"></div>
+      <p class="slide-sub">Comment transformer une grille de Démineur en graphe de contraintes, en arbre de recherche et en formules logiques.</p>
+    </div>
+
+    <div class="cycle-grid">
+      <div style="display:flex; flex-direction:column; gap:14px;">
+        <div class="sketch-box c-green">
+          <div class="card-title">La Frontière Active</div>
+          <p class="card-text">Ensemble des cases cachées touchant au moins un chiffre révélé. C'est ici que se concentre tout le raisonnement.</p>
+        </div>
+        <div class="sketch-box c-pink">
+          <div class="card-title">Graphe Biparti</div>
+          <p class="card-text">Chaque chiffre <code>k</code> relie un nœud contrainte à ses voisins cachés : <code>Σ x_i = k</code> avec <code>x_i ∈ {0, 1}</code>.</p>
+        </div>
+        <div class="sketch-box c-cyan">
+          <div class="card-title">Composantes Connexes</div>
+          <p class="card-text">Les zones indépendantes sont séparées, réduisant la complexité de <code>2^N</code> à une somme de petits îlots.</p>
+        </div>
+      </div>
+
+      <div style="text-align:center;">
+        <svg viewBox="0 0 120 120" width="110" height="110" fill="none" stroke="#22252a" stroke-width="2.5">
+          <rect x="12" y="12" width="28" height="28" rx="5" fill="#ecfeff"/>
+          <rect x="80" y="12" width="28" height="28" rx="5" fill="#ecfeff"/>
+          <circle cx="60" cy="90" r="16" fill="#fffbeb"/>
+          <path d="M26 40v18h68V40M60 58v16" stroke-linecap="round"/>
+        </svg>
+        <p style="font-size:12px; color:var(--muted); font-weight:700;">Modèle Unifié</p>
+      </div>
+
+      <div style="display:flex; flex-direction:column; gap:14px;">
+        <div class="sketch-box c-coral">
+          <div class="card-title">Arbre Binaire (DFS / BFS)</div>
+          <p class="card-text">Chaque profondeur assigne une case à <code>0</code> (Sûre) ou <code>1</code> (Mine), avec élagage dès qu'un chiffre est violé.</p>
+        </div>
+        <div class="sketch-box c-blue">
+          <div class="card-title">Clauses CNF (Résolution)</div>
+          <p class="card-text">Les indices deviennent des clauses logiques (au plus <code>k</code> mines, au moins <code>k</code> mines).</p>
+        </div>
+        <div class="sketch-box c-amber">
+          <div class="card-title">Certitude vs Pari (Guess)</div>
+          <p class="card-text">Une case n'est marquée « sûre » que si elle est prouvée à 100 % ; sinon l'IA signale explicitement un pari.</p>
+        </div>
+      </div>
+    </div>
+    <div></div>
+  </section>
+
+  <!-- SLIDE 4: 4A. RANDOM, DFS, BFS (Style Page 5) -->
+  <section class="slide">
+    <div class="slide-head">
+      <h2>4. Algorithmes de Recherche &amp; Baseline</h2>
+      <div class="underline-pink"></div>
+      <p class="slide-sub">Exemple fil rouge : 3 cases cachées <strong>A, B, C</strong> avec les indices <code>A+B=1</code>, <code>A+B+C=2</code>, <code>B+C=1</code> (solution : <strong>B sûre</strong>, A et C mines).</p>
+    </div>
+
+    <div class="grid-3" style="margin:auto 0;">
+      <div class="sketch-box c-coral">
+        <div class="card-title">1. Random (Baseline)</div>
+        <ul>
+          <li><strong>Principe</strong> : Choisit une case cachée non marquée au hasard.</li>
+          <li><strong>Sur l'exemple</strong> : 1 chance sur 3 de tomber sur B, 2/3 de toucher une mine.</li>
+          <li><strong>Rôle</strong> : Sert de point de comparaison minimal.</li>
+        </ul>
+      </div>
+      <div class="sketch-box c-blue">
+        <div class="card-title">2. DFS (Profondeur d'abord)</div>
+        <ul>
+          <li><strong>Principe</strong> : Pile <strong>LIFO</strong>. Explore une branche à fond avant de revenir en arrière.</li>
+          <li><strong>Sur l'exemple</strong> : Teste <code>A=0 → B=1</code>, puis échoue sur <code>C</code> ; revient et trouve <code>(A=1, B=0, C=1)</code>.</li>
+          <li><strong>Atout</strong> : Très peu de mémoire <code>O(d)</code>.</li>
+        </ul>
+      </div>
+      <div class="sketch-box c-green">
+        <div class="card-title">3. BFS (Largeur d'abord)</div>
+        <ul>
+          <li><strong>Principe</strong> : File <strong>FIFO</strong>. Explore niveau par niveau (tous les états à profondeur <code>d</code>).</li>
+          <li><strong>Sur l'exemple</strong> : Élimine <code>(0,0)</code> et <code>(1,1)</code> au niveau 2, puis valide <code>(1,0,1)</code> au niveau 3.</li>
+          <li><strong>Limite</strong> : Plus gourmand en mémoire <code>O(b^d)</code>.</li>
+        </ul>
+      </div>
+    </div>
+    <p style="text-align:center; font-size:13px; color:var(--muted);">Si toutes les feuilles valides d'une composante donnent <code>0</code> pour une case, DFS et BFS la prouvent sûre à 100 %.</p>
+  </section>
+
+  <!-- SLIDE 5: 4B. RÉSOLUTION, GREEDY, RECUIT, CSP (Style Page 6) -->
+  <section class="slide">
+    <div class="slide-head">
+      <h2>4. Logique, Heuristiques &amp; CSP</h2>
+      <div class="underline-pink"></div>
+    </div>
+
+    <div class="grid-2" style="margin:auto 0;">
+      <div class="sketch-box c-blue">
+        <div class="card-title">4. Résolution par Réfutation (Logique)</div>
+        <p class="card-text">Traduit les indices en clauses CNF. Pour prouver que <code>B</code> est sûre, on suppose l'inverse (<code>+B</code> : « B est une mine ») et on résout les clauses jusqu'à obtenir la <strong>contradiction □</strong>.</p>
+      </div>
+      <div class="sketch-box c-amber">
+        <div class="card-title">5. Greedy Best-First Search (Heuristique)</div>
+        <p class="card-text">File de priorité triée par <code>h(c) = Risque_estimé - 0.015 × Gain_info</code>. Très rapide, mais comme il n'analyse pas les équations couplées, chaque coup reste une estimation.</p>
+      </div>
+      <div class="sketch-box c-coral">
+        <div class="card-title">6. Recuit Simulé (Métaheuristique)</div>
+        <p class="card-text">Part d'une configuration aléatoire et inverse des cases pour minimiser l'énergie <code>E(s)</code> (nombre d'erreurs sur les indices). Accepte parfois un pire état selon <code>exp(-ΔE/T)</code> pendant que <code>T</code> refroidit.</p>
+      </div>
+      <div class="sketch-box c-green">
+        <div class="card-title">7. CSP + Propagation (Comparaison Externe)</div>
+        <p class="card-text"><strong>Phase 1</strong> : Propagation unitaire et par sous-ensembles (<code>{A,B,C}=2</code> moins <code>{A,B}=1</code> donne directement <code>C=1</code>). <strong>Phase 2</strong> : Backtracking MRV sur le reste.</p>
+      </div>
+    </div>
+    <div></div>
+  </section>
+
+  <!-- SLIDE 6: 5 & 6. ARCHITECTURE & OUTILS (Style Page 2 Cycle) -->
+  <section class="slide">
+    <div class="slide-head">
+      <h2>5 &amp; 6. Architecture Globale &amp; Outils Utilisés</h2>
+      <div class="underline-pink"></div>
+      <p class="slide-sub">Séparation stricte entre le moteur du jeu, les 7 solveurs, le banc de test et l'interface graphique.</p>
+    </div>
+
+    <div class="cycle-grid">
+      <div style="display:flex; flex-direction:column; gap:20px;">
+        <div class="sketch-box c-cyan">
+          <div class="card-title">Moteur (<code>game/</code>)</div>
+          <p class="card-text">Gère les mines cachées, les cascades de <code>0</code> et exporte uniquement <code>VisibleBoardState</code> (NumPy).</p>
+        </div>
+        <div class="sketch-box c-green">
+          <div class="card-title">Interface (<code>interface/</code>)</div>
+          <p class="card-text">Pygame-CE : mode Labo Live (pas-à-pas, explications) et mode Benchmark comparatif.</p>
+        </div>
+      </div>
+
+      <div style="text-align:center;">
+        <svg viewBox="0 0 120 120" width="105" height="105" fill="none" stroke="#22252a" stroke-width="2.5" stroke-linecap="round">
+          <path d="M25 95L85 35l10 10-60 60H25V95z"/><path d="M75 25l20 20"/><path d="M35 25l60 60"/>
+        </svg>
+        <p style="font-size:12px; font-weight:700; color:var(--muted);">Python 3.14</p>
+      </div>
+
+      <div style="display:flex; flex-direction:column; gap:20px;">
+        <div class="sketch-box c-blue">
+          <div class="card-title">Solveurs (<code>algorithms/</code>)</div>
+          <p class="card-text">Classe abstraite <code>BaseSolver</code> commune aux 7 algorithmes interchangeables.</p>
+        </div>
+        <div class="sketch-box c-amber">
+          <div class="card-title">Benchmark &amp; Charts</div>
+          <p class="card-text">Graines reproductibles, export CSV/JSON et graphiques Matplotlib (validés par 17 tests Pytest).</p>
+        </div>
+      </div>
+    </div>
+    <div></div>
+  </section>
+
+  <!-- SLIDE 7: 7 & 8. PROTOCOLE & RÉSULTATS RÉELS (Style Page 8 & 10) -->
+  <section class="slide">
+    <div class="slide-head">
+      <h2>7 &amp; 8. Optimisation et Résultats Expérimentaux</h2>
+      <div class="underline-pink"></div>
+      <p class="slide-sub">Protocole équitable : 10 grilles identiques <strong>Easy (9×9, 10 mines)</strong>, graines <code>42..51</code>, même coup initial au centre.</p>
+    </div>
+
+    <div class="tbl-grid">
+      <div class="tbl-row tbl-head">
+        <div class="tbl-cell">Algorithme</div>
+        <div class="tbl-cell">Victoire</div>
+        <div class="tbl-cell">Temps moy.</div>
+        <div class="tbl-cell">Coups</div>
+        <div class="tbl-cell">États explorés</div>
+        <div class="tbl-cell">Guesses</div>
+      </div>
+      <div class="tbl-row"><div class="tbl-cell">CSP (Backtracking)</div><div class="tbl-cell" style="color:#059669;">100.0 %</div><div class="tbl-cell">12.30 ms</div><div class="tbl-cell">18.1</div><div class="tbl-cell">624.4</div><div class="tbl-cell">0.4</div></div>
+      <div class="tbl-row"><div class="tbl-cell">DFS</div><div class="tbl-cell" style="color:#059669;">100.0 %</div><div class="tbl-cell">49.18 ms</div><div class="tbl-cell">26.1</div><div class="tbl-cell">748.2</div><div class="tbl-cell">0.4</div></div>
+      <div class="tbl-row"><div class="tbl-cell">BFS</div><div class="tbl-cell" style="color:#059669;">100.0 %</div><div class="tbl-cell">67.23 ms</div><div class="tbl-cell">26.1</div><div class="tbl-cell">748.2</div><div class="tbl-cell">0.4</div></div>
+      <div class="tbl-row"><div class="tbl-cell">Résolution (CNF)</div><div class="tbl-cell" style="color:#0284c7;">90.0 %</div><div class="tbl-cell">1385.85 ms</div><div class="tbl-cell">20.9</div><div class="tbl-cell">74 094.9</div><div class="tbl-cell">0.3</div></div>
+      <div class="tbl-row"><div class="tbl-cell">Recuit Simulé</div><div class="tbl-cell" style="color:#d97706;">80.0 %</div><div class="tbl-cell">548.91 ms</div><div class="tbl-cell">13.1</div><div class="tbl-cell">11 094.4</div><div class="tbl-cell">13.1</div></div>
+      <div class="tbl-row"><div class="tbl-cell">Greedy Best-First</div><div class="tbl-cell" style="color:#dc2626;">10.0 %</div><div class="tbl-cell">18.86 ms</div><div class="tbl-cell">8.9</div><div class="tbl-cell">197.5</div><div class="tbl-cell">8.9</div></div>
+      <div class="tbl-row"><div class="tbl-cell">Random (Baseline)</div><div class="tbl-cell" style="color:#dc2626;">0.0 %</div><div class="tbl-cell">0.22 ms</div><div class="tbl-cell">4.2</div><div class="tbl-cell">4.2</div><div class="tbl-cell">4.2</div></div>
+    </div>
+    <div></div>
+  </section>
+
+  <!-- SLIDE 8: 9. INTERPRÉTATION VISUELLE (Style Page 10 Bar Chart) -->
+  <section class="slide">
+    <div class="slide-head">
+      <h2>9. Interprétation des Résultats</h2>
+      <div class="underline-pink"></div>
+    </div>
+
+    <div class="sketch-box c-blue" style="padding:14px 20px;">
+      <div class="hbar-row"><span class="hbar-lbl">CSP / DFS / BFS</span><div class="hbar-track"><div class="hbar-fill" style="width:100%; background:#86efac;">100 %</div></div></div>
+      <div class="hbar-row"><span class="hbar-lbl">Résolution (CNF)</span><div class="hbar-track"><div class="hbar-fill" style="width:90%; background:#a5b4fc;">90 %</div></div></div>
+      <div class="hbar-row"><span class="hbar-lbl">Recuit Simulé</span><div class="hbar-track"><div class="hbar-fill" style="width:80%; background:#fcd34d;">80 %</div></div></div>
+      <div class="hbar-row"><span class="hbar-lbl">Greedy Best-First</span><div class="hbar-track"><div class="hbar-fill" style="width:14%; background:#fda4af;">10 %</div></div></div>
+      <div class="hbar-row"><span class="hbar-lbl">Random</span><div class="hbar-track"><div class="hbar-fill" style="width:5%; background:#e2e8f0;">0 %</div></div></div>
+    </div>
+
+    <div class="grid-3">
+      <div class="sketch-box c-green">
+        <div class="card-title">CSP : le plus efficace</div>
+        <p class="card-text">100 % de réussite en seulement <strong>12.30 ms</strong> (4× plus vite que DFS). La propagation de sous-ensembles évite d'explorer des milliers de branches inutiles.</p>
+      </div>
+      <div class="sketch-box c-amber">
+        <div class="card-title">DFS vs BFS vs Résolution</div>
+        <p class="card-text">DFS et BFS explorent exactement 748.2 états, mais DFS est plus rapide (file FIFO plus lourde). La Résolution est fiable (90 %) mais coûteuse en clauses (1.38 s).</p>
+      </div>
+      <div class="sketch-box c-pink">
+        <div class="card-title">Recuit Simulé vs Greedy</div>
+        <p class="card-text">Le Recuit Simulé atteint <strong>80 %</strong> car il optimise toutes les contraintes à la fois, alors que Greedy (10 %) ne regarde que les voisins immédiats.</p>
+      </div>
+    </div>
+    <div></div>
+  </section>
+
+  <!-- SLIDE 9: 10. DISCUSSION & PERSPECTIVES (Style Page 7) -->
+  <section class="slide">
+    <div class="slide-head">
+      <h2>10. Discussion, Limites et Perspectives</h2>
+      <div class="underline-pink"></div>
+    </div>
+
+    <div class="grid-3" style="margin:auto 0;">
+      <div class="sketch-box c-amber">
+        <div class="icon-wrap">
+          <svg viewBox="0 0 48 48" width="40" height="40" fill="none" stroke="#22252a" stroke-width="2.5" stroke-linecap="round">
+            <circle cx="24" cy="24" r="16"/><path d="M24 16v10M24 32v2"/>
+          </svg>
+        </div>
+        <div class="card-title" style="text-align:center;">Limites Actuelles</div>
+        <ul style="margin-top:8px;">
+          <li>Les configurations 50/50 restent mathématiquement indécidables.</li>
+          <li>Sur grilles <em>Hard (16×30)</em>, les grandes composantes imposent un plafond d'états.</li>
+          <li>La résolution CNF naïve devient lente sur les indices élevés.</li>
+        </ul>
+      </div>
+
+      <div class="sketch-box c-pink">
+        <div class="icon-wrap">
+          <svg viewBox="0 0 48 48" width="40" height="40" fill="none" stroke="#22252a" stroke-width="2.5" stroke-linecap="round">
+            <path d="M24 8l6 12 13 2-9 9 2 13-12-6-12 6 2-13-9-9 13-2z"/>
+          </svg>
+        </div>
+        <div class="card-title" style="text-align:center;">Améliorations Futures</div>
+        <ul style="margin-top:8px;">
+          <li>Utiliser un solveur SAT moderne (<strong>DPLL / CDCL</strong>) pour accélérer la logique.</li>
+          <li>Intégrer le compteur global des mines restantes en fin de partie.</li>
+          <li>Coupler un réseau convolutif (CNN) ou du Deep RL avec le CSP.</li>
+        </ul>
+      </div>
+
+      <div class="sketch-box c-blue">
+        <div class="icon-wrap">
+          <svg viewBox="0 0 48 48" width="40" height="40" fill="none" stroke="#22252a" stroke-width="2.5" stroke-linecap="round">
+            <path d="M12 24l8 8 16-16"/><circle cx="24" cy="24" r="18"/>
+          </svg>
+        </div>
+        <div class="card-title" style="text-align:center;">Démonstration en Direct</div>
+        <ul style="margin-top:8px;">
+          <li><strong>Labo Live</strong> : observer pas à pas chaque déduction et pari de l'IA.</li>
+          <li><strong>Benchmark</strong> : lancer des séries multi-grilles et exporter en CSV/JSON.</li>
+          <li>Merci pour votre attention !</li>
+        </ul>
+      </div>
+    </div>
+    <div></div>
+  </section>
+
+</div>
+
+<div class="footer">
+  <button class="btn" id="prev">← Précédent</button>
+  <span id="counter">Slide 1 / 9</span>
+  <button class="btn" id="next">Suivant →</button>
+</div>
+
+<script>
+  const slides = Array.from(document.querySelectorAll(".slide"));
+  let cur = 0;
+  function show(n) {
+    cur = Math.max(0, Math.min(slides.length - 1, n));
+    slides.forEach((s, i) => s.classList.toggle("active", i === cur));
+    document.getElementById("counter").textContent = `Slide ${cur + 1} / ${slides.length}`;
+  }
+  document.getElementById("prev").onclick = () => show(cur - 1);
+  document.getElementById("next").onclick = () => show(cur + 1);
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "ArrowRight" || e.key === " ") show(cur + 1);
+    if (e.key === "ArrowLeft") show(cur - 1);
+  });
+  show(0);
+</script>
+</body>
+</html>
