@@ -2,6 +2,29 @@
 
 An interactive desktop Artificial Intelligence laboratory in Python for simulating, explaining, and fairly comparing seven AI algorithms on **Minesweeper**.
 
+## Screenshots
+
+### Random
+![Random solver](images/random.png)
+
+### Depth-First Search
+![DFS solver](images/dfs.png)
+
+### Breadth-First Search
+![BFS solver](images/bfs.png)
+
+### Resolution
+![Resolution solver](images/resolution.png)
+
+### Greedy Best-First
+![Greedy solver](images/greedy.png)
+
+### Simulated Annealing
+![Simulated Annealing solver](images/annealing.png)
+
+### CSP Backtracking
+![CSP solver](images/csp.png)
+
 ---
 
 ## 1. Installation & Execution
